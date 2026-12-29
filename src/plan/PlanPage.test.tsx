@@ -314,6 +314,24 @@ describe('planning meals', () => {
     expect(await screen.findByRole('button', { name: /شوربة عدس/ })).toBeTruthy()
   })
 
+  it('lists her tags under the search: tapping one lists its recipes, two narrow it, and the search narrows too', async () => {
+    const tagged = (id: string, title: string, tags: string[]): RecipeSummary => ({ ...recipe(id, title, 'صواني'), custom_tags: tags })
+    const { api } = fake()
+    api.loadRecipes.mockResolvedValue([tagged('a', 'دجاج بالفرن', ['دجاج', 'فرن']), tagged('b', 'دجاج مقلي', ['دجاج']), tagged('c', 'لحم بالفرن', ['لحم', 'فرن'])])
+    show(api, true)
+    fireEvent.click((await screen.findAllByRole('button', { name: '+ أضيفي إلى عشاء' }))[0])
+    const tags = await screen.findByRole('group', { name: 'الوسوم' })
+    expect(within(tags).getAllByRole('button').slice(0, 2).map((b) => b.textContent)).toEqual(['#دجاج (2)', '#فرن (2)']) // the most used first
+    expect(screen.queryByRole('button', { name: /دجاج بالفرن/ })).toBeNull() // nothing listed until she taps one
+    fireEvent.click(within(tags).getByRole('button', { name: '#دجاج (2)' }))
+    expect(screen.getByRole('button', { name: /دجاج مقلي/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /لحم بالفرن/ })).toBeNull()
+    fireEvent.click(within(tags).getByRole('button', { name: '#فرن (2)' }))
+    expect(screen.queryByRole('button', { name: /دجاج مقلي/ })).toBeNull() // chicken and oven
+    fireEvent.click(screen.getByRole('button', { name: /دجاج بالفرن/ }))
+    expect(screen.getByRole('button', { name: 'غيّري' })).toBeTruthy() // picked
+  })
+
   it('says when the library has no recipes yet', async () => {
     const { api } = fake()
     api.loadRecipes.mockResolvedValue([])

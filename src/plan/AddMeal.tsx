@@ -6,6 +6,7 @@ import { Button } from '../ui'
 import { matchesQuery, normalizeAr } from '../library/normalize'
 import { inSection, sectionsOf } from '../library/sections'
 import type { RecipeSummary } from '../library/api'
+import { tintFor } from '../tints'
 import type { NewMeal, Person } from './api'
 
 interface Props {
@@ -23,6 +24,7 @@ export default function AddMeal({ day, slot, people, loadRecipes, busy, onAdd, o
   const [recipes, setRecipes] = useState<RecipeSummary[] | null>(null)
   const [section, setSection] = useState<string | null>(null)
   const [query, setQuery] = useState('')
+  const [chosenTags, setChosenTags] = useState<string[]>([]) // a recipe must have all of them
   const [picked, setPicked] = useState<RecipeSummary | null>(null)
   const [text, setText] = useState('')
   const [servings, setServings] = useState('')
@@ -33,13 +35,21 @@ export default function AddMeal({ day, slot, people, loadRecipes, busy, onAdd, o
   }, [loadRecipes])
 
   const sections = useMemo(() => sectionsOf(recipes ?? []), [recipes])
-  // Sections first: nothing is listed until she picks a section or types a search. A search looks in
-  // the picked section, or in all of them.
-  const searching = query.trim() !== ''
+  // Sections first: nothing is listed until she picks a section, types a search or picks a tag. A search
+  // looks in the picked section, or in all of them; tags narrow it further (every chosen tag must match).
+  const searching = query.trim() !== '' || chosenTags.length > 0
+  const inScope = useMemo(() => (recipes ?? []).filter((r) => section === null || inSection(r.section, section)), [recipes, section])
   const found = useMemo(
-    () => (recipes ?? []).filter((r) => (section === null || inSection(r.section, section)) && matchesQuery(r.search_norm || normalizeAr(r.title), query)),
-    [recipes, query, section],
+    () => inScope.filter((r) => chosenTags.every((t) => r.custom_tags?.includes(t)) && matchesQuery(r.search_norm || normalizeAr(r.title), query)),
+    [inScope, query, chosenTags],
   )
+  // Her tags, the most used first, to tap instead of typing.
+  const tags = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const r of inScope) for (const name of r.custom_tags ?? []) counts.set(name, (counts.get(name) ?? 0) + 1)
+    return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ar'))
+  }, [inScope])
+  const toggleTag = (name: string) => setChosenTags((c) => (c.includes(name) ? c.filter((t) => t !== name) : [...c, name]))
   const ready = mode === 'recipe' ? picked !== null : text.trim() !== ''
   const toggle = (id: string) => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]))
 
@@ -80,6 +90,27 @@ export default function AddMeal({ day, slot, people, loadRecipes, busy, onAdd, o
           ) : (
             <>
               <input type="search" dir="auto" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحثي عن وصفة…" aria-label="بحث عن وصفة" className="min-h-11 border border-line bg-bg px-3 text-base rounded-2xl" />
+              {tags.length > 0 && (
+                <div role="group" aria-label="الوسوم" className="flex max-h-28 flex-wrap gap-2 overflow-y-auto">
+                  {chosenTags.length > 0 && (
+                    <button type="button" onClick={() => setChosenTags([])} className="min-h-9 rounded-full border border-line px-3 text-sm">
+                      إلغاء الوسوم ({chosenTags.length})
+                    </button>
+                  )}
+                  {tags.map(([name, count]) => (
+                    <button
+                      key={name}
+                      type="button"
+                      dir="auto"
+                      aria-pressed={chosenTags.includes(name)}
+                      onClick={() => toggleTag(name)}
+                      className={`min-h-9 rounded-full px-3 text-sm font-medium ${chosenTags.includes(name) ? 'bg-accent text-on-accent' : tintFor(name)}`}
+                    >
+                      #{name} ({count})
+                    </button>
+                  ))}
+                </div>
+              )}
               {recipes === null && <p className="text-sm text-muted">جارٍ التحميل…</p>}
               {recipes !== null && recipes.length === 0 && <p className="text-sm text-muted">لا وصفات في المكتبة بعد. يمكنك كتابة نص حر.</p>}
               {section !== null && (
