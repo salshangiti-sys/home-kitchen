@@ -26,6 +26,7 @@ import RecipePage from './library/RecipePage'
 import { href, useRoute, type Route } from './router'
 import { applyTheme, loadPreference, resolveTheme, savePreference, type ThemePreference } from './theme'
 import Menu, { type MenuItem } from './Menu'
+import { FEATURES, type Feature } from './features'
 
 // The Microsoft sign-in returns to /?ms=…#/onenote (the OneNote page); without a page, go there.
 if (new URLSearchParams(window.location.search).has('ms') && !window.location.hash) window.location.hash = href.onenote
@@ -89,15 +90,15 @@ function useBackupAlert(enabled: boolean): BackupState | null {
   return state && needsAttention(state) ? state : null
 }
 
-const NAV: Array<{ label: string; hint: string; icon: string; to: string; match: Route['name'][]; editorsOnly?: boolean }> = [
+const NAV: Array<{ label: string; hint: string; icon: string; to: string; match: Route['name'][]; editorsOnly?: boolean; feature?: Feature }> = [
   { label: 'الوصفات', hint: 'كل وصفاتكِ: ابحثي وصفّي وافتحي الوصفة', icon: '📖', to: href.library, match: ['library', 'recipe'] },
   { label: 'الخطة', hint: 'خططي وجبات الأسبوع لكل فرد', icon: '🗓', to: href.plan(), match: ['plan'] },
   { label: 'الآن', hint: 'ما عليكِ اليوم: وجبات وتجهيزات وإذابة', icon: '⏰', to: href.now, match: ['now'] },
-  { label: 'المقاضي', hint: 'قائمة الشراء من خطة الأسبوع', icon: '🛒', to: href.shopping(), match: ['shopping'] },
+  { label: 'المقاضي', hint: 'قائمة الشراء من خطة الأسبوع', icon: '🛒', to: href.shopping(), match: ['shopping'], feature: 'shopping' },
   { label: 'الفريزر', hint: 'ما عندكِ مجمّدًا وكميته', icon: '❄️', to: href.freezer, match: ['freezer'] },
-  { label: 'المقادير', hint: 'راجعي مقادير الوصفات واعتمديها', icon: '🧂', to: href.ingredients, match: ['ingredients'], editorsOnly: true },
-  { label: 'مراجعة', hint: 'راجعي الوسوم والتجهيزات واعتمدي الجديد', icon: '✅', to: href.overview, match: ['overview'], editorsOnly: true },
-  { label: 'استيراد', hint: 'استوردي ملف وصفات دفعة واحدة', icon: '📥', to: href.import, match: ['import'], editorsOnly: true },
+  { label: 'المقادير', hint: 'راجعي مقادير الوصفات واعتمديها', icon: '🧂', to: href.ingredients, match: ['ingredients'], editorsOnly: true, feature: 'ingredients' },
+  { label: 'مراجعة', hint: 'وصفات OneNote الجديدة: راجعي الاسم والوسوم واعتمدي', icon: '✅', to: href.overview, match: ['overview'], editorsOnly: true },
+  { label: 'استيراد', hint: 'استوردي ملف وصفات دفعة واحدة', icon: '📥', to: href.import, match: ['import'], editorsOnly: true, feature: 'importer' },
   { label: 'OneNote', hint: 'ربط دفتر OneNote وفحص الصفحات والنسخ الاحتياطي', icon: '📓', to: href.onenote, match: ['onenote'], editorsOnly: true },
 ]
 
@@ -116,7 +117,7 @@ export default function App() {
   useEffect(() => setMenuOpen(false), [route])
   useFlushWhenOnline(auth.ready && auth.session != null)
 
-  const items: MenuItem[] = NAV.filter((item) => editor || !item.editorsOnly).map((item) => ({
+  const items: MenuItem[] = NAV.filter((item) => (editor || !item.editorsOnly) && (!item.feature || FEATURES[item.feature])).map((item) => ({
     label: item.label,
     hint: item.hint,
     to: item.to,

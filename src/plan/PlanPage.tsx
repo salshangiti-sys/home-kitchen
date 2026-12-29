@@ -7,6 +7,7 @@ import { href, navigate } from '../router'
 import { Badge, Button, LinkButton, Notice } from '../ui'
 import { listRecipes } from '../library/api'
 import { generateTasks } from '../prep/api'
+import { FEATURES } from '../features'
 import { FOOD_GROUPS, FOOD_GROUP_LABELS, type FoodGroup } from '../nutrition/api'
 import AddMeal from './AddMeal'
 import MealRow from './MealRow'
@@ -150,7 +151,7 @@ export default function PlanPage({ week, canEdit, today = todayIso, api = realAp
 
       {!empty && (
         <div className="flex flex-wrap gap-2">
-          <LinkButton href={href.shopping(data.weekStart)}>مقاضي الأسبوع</LinkButton>
+          {FEATURES.shopping && <LinkButton href={href.shopping(data.weekStart)}>مقاضي الأسبوع</LinkButton>}
           <LinkButton href={href.print(data.weekStart, false)}>طباعة الأسبوع / PDF</LinkButton>
         </div>
       )}
@@ -220,7 +221,7 @@ export default function PlanPage({ week, canEdit, today = todayIso, api = realAp
                         ))}
                       </ul>
                     )}
-                    {meals.length > 0 && (canEdit || effective.length > 0) && (
+                    {FEATURES.foodGroups && meals.length > 0 && (canEdit || effective.length > 0) && (
                       <Groups
                         label={`العناصر الغذائية: ${weekdayName(day)} ${slot.name}`}
                         effective={effective}

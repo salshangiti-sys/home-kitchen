@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { setFeatures } from '../features'
 import OverviewPage, { PENDING_EVENT, type OverviewApi, type Pending } from './OverviewPage'
 import type { OverviewData } from './overview'
 
@@ -286,5 +287,24 @@ describe('reading recipes from OneNote without leaving the list', () => {
     fireEvent.click(screen.getByRole('button', { name: 'اقرئي الظاهرة من OneNote (2)' }))
     expect(await screen.findByText('قُرئت 2 من 2 وصفة من OneNote.')).toBeTruthy()
     expect(fake.edits).toEqual(['refresh a', 'refresh b'])
+  })
+})
+
+describe('the review page in the small version', () => {
+  it('shows the name, the tags and the approve button, with no ingredients or prep to fix', async () => {
+    const restore = setFeatures({ ingredients: false, prepReview: false, autoPrep: false })
+    try {
+      render(<OverviewPage api={fakeApi()} />)
+      await screen.findByText('إيدام دجاج بالكريمة')
+      fireEvent.click(screen.getByText('افتحي الكل'))
+      expect(screen.getAllByRole('region', { name: 'الوسوم' }).length).toBeGreaterThan(0)
+      expect(screen.queryByRole('region', { name: 'المقادير' })).toBeNull()
+      expect(screen.queryByText('بلا مقادير')).toBeNull()
+      expect(screen.queryByText('بلا تجهيزات')).toBeNull()
+      expect(screen.queryByText(/تقطيع بلا طريقة/)).toBeNull()
+      expect(screen.getAllByRole('button', { name: 'اعتمدي' }).length).toBeGreaterThan(0)
+    } finally {
+      restore()
+    }
   })
 })

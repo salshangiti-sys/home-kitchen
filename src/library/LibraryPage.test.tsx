@@ -228,6 +228,26 @@ describe('finding a recipe by its main ingredient or her own tag', () => {
     expect(screen.getByText('صينية بطاطس')).toBeTruthy()
   })
 
+  it('shows the tags without opening the filters, and a recipe must have every tag chosen', async () => {
+    recipes = [
+      recipe('a', 'دجاج بالفرن', 'صواني', { custom_tags: ['دجاج', 'فرن'] }),
+      recipe('b', 'دجاج مقلي', 'صواني', { custom_tags: ['دجاج'] }),
+      recipe('c', 'لحم بالفرن', 'صواني', { custom_tags: ['لحم', 'فرن'] }),
+    ]
+    render(<LibraryPage canEdit={false} />)
+    await screen.findByText('دجاج بالفرن')
+    // the most used tags come first, and no tap on «تصفية أكثر» is needed
+    const names = screen.getAllByRole('button', { name: /^#/ }).map((b) => b.textContent)
+    expect(names.slice(0, 2)).toEqual(['#دجاج (2)', '#فرن (2)'])
+    fireEvent.click(screen.getByRole('button', { name: '#دجاج (2)' }))
+    expect(screen.queryByText('لحم بالفرن')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '#فرن (2)' }))
+    expect(screen.getByText('دجاج بالفرن')).toBeTruthy()
+    expect(screen.queryByText('دجاج مقلي')).toBeNull() // chicken and oven, not just chicken
+    fireEvent.click(screen.getByRole('button', { name: 'إلغاء الوسوم (2)' }))
+    expect(screen.getByText('لحم بالفرن')).toBeTruthy()
+  })
+
   it('offers no tag filter when no recipe has a tag', async () => {
     recipes = [recipe('a', 'سلطة', 'سلطات')]
     render(<LibraryPage canEdit={false} />)

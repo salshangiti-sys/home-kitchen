@@ -6,7 +6,7 @@ const input = (title: string, lines: string[], text = '') => ({ title, lines, te
 describe('tags from the title and the lines', () => {
   it('chicken, shredded, minced and big meat', () => {
     expect(tagsFor(input('رز بالفرن (دجاج مفتفت)', ['رز', 'دجاج']))).toEqual(['دجاج', 'دجاج مفتفت'])
-    expect(tagsFor(input('مكرونة بشاميل', ['لحم مفروم وبصل', 'مكرونة']))).toEqual(['لحم مفروم'])
+    expect(tagsFor(input('مكرونة بشاميل', ['لحم مفروم وبصل', 'مكرونة']))).toEqual(['لحم مفروم', 'بشاميل'])
     expect(tagsFor(input('رز عربي', ['كيلوين و نص لحم مقطع اوصال كبار']))).toEqual(['لحم كبير'])
   })
   it('chicken breasts are a tag of their own', () => {
@@ -38,6 +38,21 @@ describe('the phyllo tag', () => {
     expect(tagsFor(input('بوريك', ['قلاش', 'جبنة']))).toContain('قلاش')
     expect(tagsFor(input('بوريك', ['عجينة جلاش', 'جبنة']))).toContain('قلاش')
     expect(tagsFor(input('كيك', ['دقيق', 'سكر']))).not.toContain('قلاش')
+  })
+
+  it('adds بشاميل, باذنجان and صوص طماطم when the page has them', () => {
+    expect(tagsFor(input('مكرونة بشاميل', ['مكرونة']))).toContain('بشاميل')
+    expect(tagsFor(input('مقلوبة', ['كيلو ونصف من الباذنجان']))).toContain('باذنجان')
+    expect(tagsFor(input('فتة', ['باذينجان مقطع']))).toContain('باذنجان')
+    expect(tagsFor(input('بيتزا', ['٤ ملاعق صوص البيتزا الجاهز']))).toContain('صوص طماطم')
+    expect(tagsFor(input('مكرونة', ['١ كوب صوص طماطم']))).toContain('صوص طماطم')
+  })
+
+  it('does not call tomato paste a sauce, and adds none of the three without them', () => {
+    const tags = tagsFor(input('رز بخاري', ['٢ ملعقة كبيرة معجون طماطم', 'رز']))
+    expect(tags).not.toContain('صوص طماطم')
+    expect(tags).not.toContain('بشاميل')
+    expect(tags).not.toContain('باذنجان')
   })
 })
 
