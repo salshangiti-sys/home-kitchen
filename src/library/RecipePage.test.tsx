@@ -1,3 +1,4 @@
+import { setFeatures } from '../features'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LINK_ONLY, SALAD } from './fixtures'
@@ -55,6 +56,25 @@ describe('a recipe in the app', () => {
     expect(screen.queryByText('العناصر الغذائية')).toBeNull() // hidden from the recipe page; the data stays
     expect(screen.getByText('تجهيزات الوصفة')).toBeTruthy()
     expect(screen.getByText('سجل التجارب')).toBeTruthy()
+  })
+
+  it('in the small version shows the name, tags, method and OneNote link, but no ingredients, cook mode or history', async () => {
+    const restore = setFeatures({ ingredients: false, cooking: false, reviewNotes: false })
+    try {
+      api.loadRecipe.mockResolvedValue(loaded({ ...SALAD, tags: { custom: ['سريعة'] } }))
+      render(<RecipePage id="salads-007" canEdit userId="u1" />)
+      expect(await screen.findByRole('heading', { name: 'سلطة خضراء' })).toBeTruthy()
+      expect(screen.getByText('سريعة')).toBeTruthy()
+      expect(screen.getByRole('link', { name: 'افتحي الوصفة في OneNote ↗' })).toBeTruthy()
+      expect(screen.getByRole('heading', { name: 'الطريقة' })).toBeTruthy()
+      expect(screen.queryByRole('heading', { name: 'المقادير' })).toBeNull()
+      expect(screen.queryByText('خيار مقطع')).toBeNull()
+      expect(screen.queryByRole('link', { name: 'وضع الطبخ' })).toBeNull()
+      expect(screen.queryByText('سجل التجارب')).toBeNull()
+      expect(screen.getByText('تجهيزات الوصفة')).toBeTruthy() // prep stays, as an optional part (see lite.test.tsx)
+    } finally {
+      restore()
+    }
   })
 
   it('shows the method, the notes, the full OneNote text and cook mode, read-only', async () => {

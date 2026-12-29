@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RecipeSummary } from '../library/api'
 import { normalizeAr } from '../library/normalize'
 import type { FoodGroup } from '../nutrition/api'
+import { setFeatures } from '../features'
 import PlanPage, { type PlanApi } from './PlanPage'
 import { addDays, weekDays, weekStartOf } from './dates'
 import type { Override, Person, PlannedMeal, Slot, WeekData } from './api'
@@ -504,5 +505,23 @@ describe('plan settings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'حذف سارة' }))
     fireEvent.click(screen.getByRole('button', { name: 'نعم، احذفيه' }))
     await waitFor(() => expect(api.removePerson).toHaveBeenCalledWith('p1'))
+  })
+})
+
+describe('the plan in the small version', () => {
+  it('shows the meals by name only: no food groups and no shopping button', async () => {
+    const restore = setFeatures({ shopping: false, foodGroups: false })
+    try {
+      const planned = meal('a', TODAY, 'lunch', 'سلطة خضراء', { recipe_id: 'salads-001' })
+      const { api } = fake({ meals: [planned], recipeGroups: { 'salads-001': ['vegetables', 'dairy'] } })
+      show(api, true)
+      expect(await screen.findByText('سلطة خضراء')).toBeTruthy()
+      expect(screen.queryByText(/العناصر الغذائية/)).toBeNull()
+      expect(screen.queryByRole('group', { name: /العناصر الغذائية/ })).toBeNull()
+      expect(screen.queryByRole('link', { name: 'مقاضي الأسبوع' })).toBeNull()
+      expect(screen.getByRole('link', { name: /طباعة الأسبوع/ })).toBeTruthy()
+    } finally {
+      restore()
+    }
   })
 })

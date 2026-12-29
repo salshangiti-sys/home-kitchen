@@ -14,6 +14,7 @@ import { loadRecipe, restoreRecipe, setFavorite, setFlagStatus, trashRecipe, typ
 import { explain } from '../offline/readThrough'
 import CookHistory from '../history/CookHistory'
 import PrepTemplates from '../prep/PrepTemplates'
+import { FEATURES } from '../features'
 import { loadSuggestions, usableIngredients, type Suggestion } from '../ingredients/api'
 import { orderByRole } from '../shopping/roles'
 import { splitByLabels } from './ingredientLabels'
@@ -152,7 +153,7 @@ export default function RecipePage({ id, canEdit, userId, startLogging = false }
         )}
         <PhotoGallery recipeId={id} title={doc.title} canEdit={canEdit && !inTrash} />
         <div className="flex flex-wrap gap-2">
-          {!inTrash && (doc.steps.length > 0 || doc.ingredient_groups.some((g) => g.items.length > 0)) && (
+          {FEATURES.cooking && !inTrash && (doc.steps.length > 0 || doc.ingredient_groups.some((g) => g.items.length > 0)) && (
             <LinkButton href={href.cook(id)} kind="primary">وضع الطبخ</LinkButton>
           )}
           {page?.web_url && <LinkButton external kind="primary" href={page.web_url}>افتحي الوصفة في OneNote ↗</LinkButton>}
@@ -176,17 +177,17 @@ export default function RecipePage({ id, canEdit, userId, startLogging = false }
       </header>
 
       {doc.status === 'link_only' && <LinkOnly doc={doc} />}
-      {doc.status !== 'link_only' && used.from === 'none' && waiting === 0 && (
+      {FEATURES.ingredients && doc.status !== 'link_only' && used.from === 'none' && waiting === 0 && (
         <Notice>لا مقادير مسجّلة لهذه الوصفة بعد. تُكتب في صفحتها في OneNote، فتظهر هنا ومنها تُبنى المقاضي.</Notice>
       )}
 
-      {waiting > 0 && (
+      {FEATURES.ingredients && waiting > 0 && (
         <Notice>
           {waiting} {waiting === 1 ? 'مقدار مقترح' : 'مقدارًا مقترحًا'} من نص الوصفة بانتظار تأكيدك. <a href={href.ingredients} className="underline">راجعيها</a>
         </Notice>
       )}
 
-      {used.from === 'app' && (
+      {FEATURES.ingredients && used.from === 'app' && (
         <Section title="المقادير">
           <p className="mb-2 text-sm text-muted">لا سطور مقادير في صفحة OneNote؛ هذه المقادير أكّدتِها في التطبيق (منها تُبنى المقاضي).</p>
           <ul className="flex list-disc flex-col gap-1.5 ps-5 marker:text-muted">
@@ -197,7 +198,7 @@ export default function RecipePage({ id, canEdit, userId, startLogging = false }
         </Section>
       )}
 
-      {doc.ingredient_groups.some((g) => g.items.length > 0) && (
+      {FEATURES.ingredients && doc.ingredient_groups.some((g) => g.items.length > 0) && (
         <Section title="المقادير">
           <p className="mb-2 text-sm text-muted">مرتَّبة للقراءة: نشويات، بروتين، بهارات، خضار، ألبان، ثم الباقي. صفحة OneNote لم تتغير.</p>
           <div className="flex flex-col gap-4">
@@ -252,9 +253,9 @@ export default function RecipePage({ id, canEdit, userId, startLogging = false }
 
       <PrepTemplates recipeId={id} canEdit={canEdit && !inTrash} ingredientLines={used.lines} />
 
-      <CookHistory recipeId={id} userId={userId} canLog={!inTrash} startLogging={startLogging} />
+      {FEATURES.cooking && <CookHistory recipeId={id} userId={userId} canLog={!inTrash} startLogging={startLogging} />}
 
-      {flags.length > 0 && (
+      {FEATURES.reviewNotes && flags.length > 0 && (
         <Section title="ملاحظات المراجعة">
           <p className="mb-2 text-sm text-muted">علامات من التصدير للمراجعة فقط. لا يُدمج ولا يُحذف شيء بسببها.</p>
           <ul className="flex flex-col gap-2">

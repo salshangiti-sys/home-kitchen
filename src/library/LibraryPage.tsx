@@ -30,7 +30,7 @@ export default function LibraryPage({ canEdit }: { canEdit: boolean }) {
   const [onlyFlagged, setOnlyFlagged] = useState(false)
   const [onlyNeverCooked, setOnlyNeverCooked] = useState(false)
   const [protein, setProtein] = useState<Protein | null>(null)
-  const [tag, setTag] = useState<string | null>(null)
+  const [chosenTags, setChosenTags] = useState<string[]>([]) // her tags; a recipe must have all of them
   const [moreFilters, setMoreFilters] = useState(false)
   const lessons = useLessonsVersion()
   const [lines, setLines] = useState<Record<string, string[]> | null>(null)
@@ -64,7 +64,7 @@ export default function LibraryPage({ canEdit }: { canEdit: boolean }) {
   const tags = useMemo(() => {
     const counts = new Map<string, number>()
     for (const r of data?.recipes ?? []) for (const name of r.custom_tags ?? []) counts.set(name, (counts.get(name) ?? 0) + 1)
-    return [...counts].sort((a, b) => a[0].localeCompare(b[0], 'ar'))
+    return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ar')) // the most used first
   }, [data])
 
   const shown = useMemo(() => {
@@ -77,11 +77,11 @@ export default function LibraryPage({ canEdit }: { canEdit: boolean }) {
         (!onlyFlagged || data.openFlags.has(r.id)) &&
         (!onlyNeverCooked || !stats?.has(r.id)) &&
         (!protein || proteins.get(r.id)?.includes(protein)) &&
-        (!tag || r.custom_tags?.includes(tag)) &&
+        chosenTags.every((name) => r.custom_tags?.includes(name)) &&
         matchesQuery(r.search_norm || normalizeAr(r.title), query),
     )
     return sortRecipes(matching, stats ?? new Map(), sort)
-  }, [data, query, section, sub, status, onlyFavorites, onlyFlagged, onlyNeverCooked, protein, tag, proteins, stats, sort])
+  }, [data, query, section, sub, status, onlyFavorites, onlyFlagged, onlyNeverCooked, protein, chosenTags, proteins, stats, sort])
   const neverCooked = useMemo(() => (stats && data ? data.recipes.filter((r) => !stats.has(r.id)).length : 0), [stats, data])
   const today = localDate()
 
@@ -121,7 +121,7 @@ export default function LibraryPage({ canEdit }: { canEdit: boolean }) {
   // Section and tag chips each keep their own soft colour.
   const tinted = (name: string, active: boolean) =>
     `min-h-9 shrink-0 rounded-full px-3 text-sm font-medium ${active ? 'bg-accent text-on-accent' : tintFor(name)}`
-  const activeFilters = [onlyFavorites, status !== null, protein !== null, tag !== null, onlyNeverCooked, onlyFlagged].filter(Boolean).length
+  const activeFilters = [onlyFavorites, status !== null, protein !== null, chosenTags.length > 0, onlyNeverCooked, onlyFlagged].filter(Boolean).length
 
   return (
     <div className="flex flex-col gap-4">
@@ -159,6 +159,28 @@ export default function LibraryPage({ canEdit }: { canEdit: boolean }) {
         </div>
       )}
 
+      {tags.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="الوسوم">
+          {chosenTags.length > 0 && (
+            <button type="button" className={chip(false)} onClick={() => setChosenTags([])}>
+              إلغاء الوسوم ({chosenTags.length})
+            </button>
+          )}
+          {tags.map(([name, count]) => (
+            <button
+              key={name}
+              type="button"
+              dir="auto"
+              aria-pressed={chosenTags.includes(name)}
+              className={tinted(name, chosenTags.includes(name))}
+              onClick={() => setChosenTags((current) => (current.includes(name) ? current.filter((t) => t !== name) : [...current, name]))}
+            >
+              #{name} ({count})
+            </button>
+          ))}
+        </div>
+      )}
+
       <button
         type="button"
         aria-expanded={moreFilters}
@@ -181,11 +203,6 @@ export default function LibraryPage({ canEdit }: { canEdit: boolean }) {
         {proteinCounts.map(([kind, count]) => (
           <button key={kind} type="button" className={chip(protein === kind)} onClick={() => setProtein(protein === kind ? null : kind)}>
             فيها {PROTEIN_LABELS[kind]} ({count})
-          </button>
-        ))}
-        {tags.map(([name, count]) => (
-          <button key={name} type="button" dir="auto" className={tinted(name, tag === name)} onClick={() => setTag(tag === name ? null : name)}>
-            #{name} ({count})
           </button>
         ))}
         {stats && stats.size > 0 && neverCooked > 0 && (

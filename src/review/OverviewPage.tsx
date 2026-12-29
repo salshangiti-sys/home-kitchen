@@ -13,6 +13,7 @@ import { autofillRecipe } from './apply'
 import type { Autofill } from './autofill'
 import { removeTemplate, saveTemplate, type TemplateInput } from '../prep/api'
 import { PrepEditor, TagsEditor } from './editors'
+import { FEATURES } from '../features'
 import { PROBLEM_LABELS, buildOverview, filterRows, loadOverview, problemCounts, type OverviewData, type OverviewRow, type Problem } from './overview'
 
 export interface Pending {
@@ -104,11 +105,14 @@ function Row({ row, open, busy, error, actions }: { row: OverviewRow; open: bool
           <h4 className="mb-1 font-semibold">الوسوم</h4>
           <TagsEditor tags={row.tags} busy={busy} onChange={actions.onTags} />
         </section>
+        {(FEATURES.prepReview || row.prep.length > 0) && (
         <section aria-label="التجهيزات">
           <h4 className="mb-1 font-semibold">التجهيزات</h4>
           <PrepEditor items={row.prep} busy={busy} onSave={actions.onSaveTask} onRemove={actions.onRemoveTask} onAdd={actions.onAddTask} />
           {row.uncut.length > 0 && <p className="mt-1 text-amber-800 dark:text-amber-300">بلا طريقة تقطيع: {row.uncut.join('، ')}. اكتبيها في نص التجهيز، مثل «بصل (مفروم ناعم)».</p>}
         </section>
+        )}
+        {FEATURES.ingredients && (
         <section aria-label="المقادير">
           <h4 className="font-semibold">المقادير{row.ingredientsFromApp ? ' (المؤكَّدة في التطبيق)' : ''}</h4>
           {row.ingredients.length === 0 ? (
@@ -128,6 +132,7 @@ function Row({ row, open, busy, error, actions }: { row: OverviewRow; open: bool
             )}
           </p>
         </section>
+        )}
         <div className="flex flex-wrap gap-2">
           {row.awaiting.length > 0 && (
             <Button disabled={busy} onClick={() => actions.onApprove(row.awaiting)}>
@@ -139,7 +144,7 @@ function Row({ row, open, busy, error, actions }: { row: OverviewRow; open: bool
               اعتمدي
             </Button>
           )}
-          {row.pageUrl && !row.ingredientsFromApp && <LinkButton external href={row.pageUrl}>عدّلي المقادير في OneNote ↗</LinkButton>}
+          {FEATURES.ingredients && row.pageUrl && !row.ingredientsFromApp && <LinkButton external href={row.pageUrl}>عدّلي المقادير في OneNote ↗</LinkButton>}
           <Button kind="plain" disabled={busy} onClick={actions.onRefresh}>اقرئيها من OneNote الآن</Button>
           <LinkButton href={href.recipe(row.id)}>افتحي الوصفة</LinkButton>
         </div>
@@ -224,7 +229,7 @@ export default function OverviewPage({ api = real }: { canEdit?: boolean; api?: 
     <div className="flex flex-col gap-4">
       <div>
         <h2 className="text-2xl font-bold">مراجعة الوصفات</h2>
-        <p className="mt-1 text-sm text-muted">الوسوم والمقادير والتجهيزات لكل وصفة في مكان واحد. للقراءة فقط: افتحي الوصفة لتعديلها.</p>
+        <p className="mt-1 text-sm text-muted">{FEATURES.ingredients ? 'الوسوم والمقادير والتجهيزات لكل وصفة في مكان واحد. للقراءة فقط: افتحي الوصفة لتعديلها.' : 'اسم كل وصفة ووسومها. عدّلي الوسوم هنا ثم اعتمدي الوصفة. التجهيزات اختيارية، تضيفينها من صفحة الوصفة إن احتجتِها.'}</p>
       </div>
 
       {error && <Notice tone="error">{error}</Notice>}
@@ -261,7 +266,7 @@ export default function OverviewPage({ api = real }: { canEdit?: boolean; api?: 
                         const name = `«${page.title || 'بدون عنوان'}»`
                         const start = filled && (filled.tags.length || filled.groups.length || filled.prep.length)
                         return {
-                          text: `اعتُمدت ${name} وانتقلت إلى الوصفات.${start ? ' ملأتُ لها وسومًا وتجهيزات وعناصر غذائية مبدئية، وهي تنتظر اعتمادكِ أو تعديلكِ في القائمة أدناه.' : ' لم أجد في صفحتها ما أبني عليه وسومًا أو تجهيزات.'}`,
+                          text: `اعتُمدت ${name} وانتقلت إلى الوصفات.${start ? ` ${FEATURES.autoPrep ? 'ملأتُ لها وسومًا وتجهيزات وعناصر غذائية مبدئية' : 'ملأتُ لها وسومًا مبدئية'}، وهي تنتظر اعتمادكِ أو تعديلكِ في القائمة أدناه.` : ' لم أجد في صفحتها ما أبني عليه وسومًا.'}`,
                           recipeId,
                         }
                       })

@@ -2,6 +2,7 @@
 // the database, to check them quickly and see what is still missing. Reading only: each recipe's own
 // page is where anything is changed.
 
+import { FEATURES } from '../features'
 import { supabase } from '../lib/supabase'
 import { readThrough } from '../offline/readThrough'
 import { usableIngredients, type Suggestion } from '../ingredients/api'
@@ -153,9 +154,9 @@ export function buildOverview(data: OverviewData): OverviewRow[] {
     const problems: Problem[] = []
     if (awaiting.length > 0) problems.push('awaiting')
     if (tags.length === 0) problems.push('no_tags')
-    if (used.lines.length === 0) problems.push('no_ingredients')
-    if (tasks.length === 0) problems.push('no_prep')
-    if (uncut.length > 0) problems.push('cut_missing')
+    if (FEATURES.ingredients && used.lines.length === 0) problems.push('no_ingredients')
+    if (FEATURES.prepReview && tasks.length === 0) problems.push('no_prep')
+    if (FEATURES.prepReview && uncut.length > 0) problems.push('cut_missing')
     return {
       id: recipe.id,
       title: recipe.title,

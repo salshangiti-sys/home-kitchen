@@ -66,8 +66,13 @@ export default function PrepTemplates({ recipeId, canEdit, ingredientLines, api 
 
   return (
     <section aria-label="تجهيزات الوصفة" className="bg-surface p-5 rounded-3xl shadow-sm ring-1 ring-line">
-      <h3 className="mb-1 text-lg font-semibold">تجهيزات الوصفة</h3>
-      <p className="mb-3 text-sm text-muted">ما يلزم قبل الطبخ (إذابة، غسل وتقطيع، تتبيلة…). تتحول إلى مهام لكل وجبة تضعينها في الخطة.</p>
+      {/* Prep is optional: closed while the recipe has none, open when it has some. */}
+      <details open={templates.length > 0}>
+      <summary className="mb-1 flex cursor-pointer flex-wrap items-baseline gap-2">
+        <h3 className="text-lg font-semibold">تجهيزات الوصفة</h3>
+        <span className="text-sm text-muted">اختيارية{templates.length > 0 ? ` (${templates.length})` : ''}</span>
+      </summary>
+      <p className="mb-3 text-sm text-muted">أضيفي ما تحتاجينه فقط (إذابة، غسل وتقطيع، تتبيلة…). تتحول إلى مهام لكل وجبة تضعينها في الخطة. وصفة بلا تجهيزات لا تولّد مهام.</p>
 
       {error && <div className="mb-3"><Notice tone="error">{error}</Notice></div>}
 
@@ -133,6 +138,7 @@ export default function PrepTemplates({ recipeId, canEdit, ingredientLines, api 
       {canEdit && editing === 'new' && (
         <TemplateForm initial={null} busy={busy} submitLabel="أضيفي" onSubmit={(input) => run(() => api.saveTemplate(null, recipeId, input))} onCancel={() => setEditing(null)} />
       )}
+      </details>
     </section>
   )
 }
